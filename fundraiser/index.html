@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fundraiser Live Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: 'CartoonSplash';
+    src: local('CartoonSplash-Regular'), local('Cartoon Splash');
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: transparent;
+    font-family: 'CartoonSplash', 'Fredoka', 'Arial Black', sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 760px;
+    background: linear-gradient(135deg, #2a0845 0%, #4b137a 100%);
+    border: 5px solid #000000;
+    border-radius: 22px;
+    padding: 16px 22px;
+    box-shadow: 0 7px 0 #000000;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .title {
+    font-size: 24px;
+    color: #9ef01a;
+    text-shadow:
+      -2px -2px 0 #000,
+       2px -2px 0 #000,
+      -2px  2px 0 #000,
+       2px  2px 0 #000,
+       0    3px 0 #000;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .latest-donor {
+    font-size: 18px;
+    color: #ffffff;
+    background: #6a1b9a;
+    border: 3px solid #000000;
+    border-radius: 12px;
+    padding: 4px 12px;
+    white-space: nowrap;
+    text-shadow:
+      -1.5px -1.5px 0 #000,
+       1.5px -1.5px 0 #000,
+      -1.5px  1.5px 0 #000,
+       1.5px  1.5px 0 #000;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.3s ease;
+  }
+
+  .latest-donor.pop {
+    transform: scale(1.12);
+    background: #70e000;
+    color: #000000;
+    text-shadow: none;
+  }
+
+  .bar-wrapper {
+    position: relative;
+    width: 100%;
+    height: 44px;
+    background: #160424;
+    border: 4px solid #000000;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #70e000 0%, #9ef01a 50%, #ccff33 100%);
+    border-right: 4px solid #000000;
+    transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bar-fill.empty {
+    border-right: none;
+  }
+
+  .bar-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 24px;
+    color: #ffffff;
+    text-shadow:
+      -2px -2px 0 #000,
+       2px -2px 0 #000,
+      -2px  2px 0 #000,
+       2px  2px 0 #000,
+       0    3px 0 #000;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title" id="campaignTitle">SUPPORT SAVVA'S ROAD TO RECOVERY</div>
+    <div class="latest-donor" id="donorBadge">Syncing...</div>
+  </div>
+  <div class="bar-wrapper">
+    <div class="bar-fill empty" id="barFill"></div>
+    <div class="bar-text">
+      <span id="amountText">$0 / $3,500</span>
+      <span id="percentText">0%</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Optional URL query overrides for fellow streamers:
+  // ?title=Custom+Title&hideDonor=1&api=https://...
+  const params = new URLSearchParams(window.location.search);
+  const customTitle = params.get('title');
+  const hideDonor = params.get('hideDonor') === '1';
+  const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
+
+  if (customTitle) {
+    document.getElementById('campaignTitle').textContent = customTitle;
+  }
+  if (hideDonor) {
+    document.getElementById('donorBadge').style.display = 'none';
+  }
+
+  let lastKnownTotal = -1;
+
+  function formatMoney(amount) {
+    const num = Number(amount) || 0;
+    return Number.isInteger(num)
+      ? num.toLocaleString()
+      : num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  async function updateOverlay() {
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      if (data.error) return;
+
+      const current = Number(data.current) || 0;
+      const goal = Number(data.goal) || 3500;
+      const pct = Math.min(100, Math.round((current / goal) * 100));
+
+      if (!customTitle && data.title) {
+        document.getElementById('campaignTitle').textContent = data.title.toUpperCase();
+      }
+
+      document.getElementById('amountText').textContent =
+        `$${formatMoney(current)} / $${formatMoney(goal)}`;
+      document.getElementById('percentText').textContent = `${pct}%`;
+
+      const barFill = document.getElementById('barFill');
+      barFill.style.width = `${pct}%`;
+      barFill.classList.toggle('empty', pct <= 0);
+
+      const badge = document.getElementById('donorBadge');
+      if (data.latestDonor && data.latestAmount > 0) {
+        badge.textContent = `Latest: ${data.latestDonor} ($${formatMoney(data.latestAmount)})`;
+      } else {
+        badge.textContent = `Donors: ${data.donorCount || 0}`;
+      }
+
+      // Highlight badge when total increases
+      if (lastKnownTotal !== -1 && current > lastKnownTotal) {
+        badge.classList.add('pop');
+        setTimeout(() => badge.classList.remove('pop'), 3000);
+      }
+      lastKnownTotal = current;
+    } catch (err) {
+      console.error('Overlay sync error:', err);
+    }
+  }
+
+  updateOverlay();
+  setInterval(updateOverlay, 10000); // Poll every 10 seconds (served from Cloudflare edge cache)
+</script>
+</body>
+</html>
