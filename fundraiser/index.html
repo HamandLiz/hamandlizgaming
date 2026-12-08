@@ -1,216 +1,339 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fundraiser Live Overlay</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Fredoka:wght@700&display=swap" rel="stylesheet">
-<style>
-  @font-face {
-    font-family: 'CartoonSplash';
-    src: local('CartoonSplash-Regular'), local('Cartoon Splash');
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fundraiser Live Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Fredoka:wght@700&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'CartoonSplash';
+      src: local('CartoonSplash-Regular'), local('Cartoon Splash');
+    }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-  body {
-    background: transparent;
-    font-family: 'CartoonSplash', 'Fredoka', 'Arial Black', sans-serif;
-    color: #ffffff;
-    overflow: hidden;
-    padding: 16px;
-  }
+    body {
+      background: transparent;
+      font-family: 'CartoonSplash', 'Fredoka', 'Arial Black', sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+      padding: 16px;
+    }
 
-  .container {
-    width: 100%;
-    max-width: 760px;
-    background: linear-gradient(135deg, #0d0e12 0%, #161822 100%);
-    border: 2px solid #00e5ff;
-    border-radius: 18px;
-    padding: 16px 22px;
-    box-shadow:
-      0 0 16px rgba(0, 229, 255, 0.35),
-      0 0 32px rgba(217, 70, 239, 0.22),
-      inset 0 0 18px rgba(168, 85, 247, 0.12);
-  }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: linear-gradient(135deg, #0d0e12 0%, #161822 100%);
+      border: 2px solid #00e5ff;
+      border-radius: 18px;
+      padding: 16px 22px;
+      box-shadow:
+        0 0 16px rgba(0, 229, 255, 0.35),
+        0 0 32px rgba(217, 70, 239, 0.22),
+        inset 0 0 18px rgba(168, 85, 247, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
 
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+    .bar-main {
+      flex: 1;
+      min-width: 0;
+    }
 
-  .title {
-    font-size: 24px;
-    color: #ffffff;
-    text-shadow:
-      0 0 8px rgba(255, 255, 255, 0.8),
-      0 0 18px rgba(0, 229, 255, 0.55);
-    letter-spacing: 0.8px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+    .thumb-frame {
+      display: none;
+      position: relative;
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 2px solid #d946ef;
+      box-shadow: 0 0 12px rgba(217, 70, 239, 0.45);
+      overflow: hidden;
+      background: #08090d;
+    }
 
-  .latest-donor {
-    font-size: 17px;
-    color: #ffffff;
-    background: rgba(147, 51, 234, 0.24);
-    border: 2px solid #d946ef;
-    border-radius: 12px;
-    padding: 4px 12px;
-    white-space: nowrap;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-    box-shadow:
-      0 0 10px rgba(217, 70, 239, 0.45),
-      inset 0 0 8px rgba(217, 70, 239, 0.2);
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.3s ease, border-color 0.3s ease;
-  }
+    .thumb-frame.active {
+      display: block;
+    }
 
-  .latest-donor.pop {
-    transform: scale(1.12);
-    background: #00e5ff;
-    border-color: #ffffff;
-    color: #090a0d;
-    text-shadow: none;
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.85);
-  }
+    .thumb-frame img,
+    .photo-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
 
-  .bar-wrapper {
-    position: relative;
-    width: 100%;
-    height: 44px;
-    background: #08090d;
-    border: 2px solid rgba(168, 85, 247, 0.7);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
-  }
+    .thumb-frame img.visible,
+    .photo-stage img.visible {
+      opacity: 1;
+    }
 
-  .bar-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #a855f7 0%, #d946ef 35%, #00e5ff 75%, #34d399 100%);
-    border-right: 2px solid #ffffff;
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
-    transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+    .photo-only-card {
+      display: none;
+      width: 100%;
+      height: calc(100vh - 32px);
+      background: linear-gradient(135deg, #0d0e12 0%, #161822 100%);
+      border: 2px solid #00e5ff;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow:
+        0 0 16px rgba(0, 229, 255, 0.35),
+        0 0 32px rgba(217, 70, 239, 0.22);
+    }
 
-  .bar-fill.empty {
-    border-right: none;
-    box-shadow: none;
-  }
+    .photo-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #08090d;
+    }
 
-  .bar-text {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 16px;
-    font-size: 23px;
-    color: #ffffff;
-    text-shadow:
-      -1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
-       1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
-      -1.5px  1.5px 0 rgba(0, 0, 0, 0.9),
-       1.5px  1.5px 0 rgba(0, 0, 0, 0.9),
-       0      0     10px rgba(0, 0, 0, 0.85);
-  }
-</style>
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 24px;
+      color: #ffffff;
+      text-shadow:
+        0 0 8px rgba(255, 255, 255, 0.8),
+        0 0 18px rgba(0, 229, 255, 0.55);
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .latest-donor {
+      font-size: 17px;
+      color: #ffffff;
+      background: rgba(147, 51, 234, 0.24);
+      border: 2px solid #d946ef;
+      border-radius: 12px;
+      padding: 4px 12px;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      box-shadow:
+        0 0 10px rgba(217, 70, 239, 0.45),
+        inset 0 0 8px rgba(217, 70, 239, 0.2);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .latest-donor.pop {
+      transform: scale(1.12);
+      background: #00e5ff;
+      border-color: #ffffff;
+      color: #090a0d;
+      text-shadow: none;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.85);
+    }
+
+    .bar-wrapper {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      background: #08090d;
+      border: 2px solid rgba(168, 85, 247, 0.7);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #a855f7 0%, #d946ef 35%, #00e5ff 75%, #34d399 100%);
+      border-right: 2px solid #ffffff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.empty {
+      border-right: none;
+      box-shadow: none;
+    }
+
+    .bar-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 23px;
+      color: #ffffff;
+      text-shadow:
+        -1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
+        1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
+        -1.5px 1.5px 0 rgba(0, 0, 0, 0.9),
+        1.5px 1.5px 0 rgba(0, 0, 0, 0.9),
+        0 0 10px rgba(0, 0, 0, 0.85);
+    }
+  </style>
 </head>
+
 <body>
-<div class="container">
-  <div class="header">
-    <div class="title" id="campaignTitle">SUPPORT SAVVA'S ROAD TO RECOVERY</div>
-    <div class="latest-donor" id="donorBadge">Syncing...</div>
-  </div>
-  <div class="bar-wrapper">
-    <div class="bar-fill empty" id="barFill"></div>
-    <div class="bar-text">
-      <span id="amountText">$0 / $3,500</span>
-      <span id="percentText">0%</span>
+  <div class="container" id="barCard">
+    <div class="thumb-frame" id="thumbFrame"></div>
+    <div class="bar-main">
+      <div class="header">
+        <div class="title" id="campaignTitle">SUPPORT SAVVA'S ROAD TO RECOVERY</div>
+        <div class="latest-donor" id="donorBadge">Syncing...</div>
+      </div>
+      <div class="bar-wrapper">
+        <div class="bar-fill empty" id="barFill"></div>
+        <div class="bar-text">
+          <span id="amountText">$0 / $3,500</span>
+          <span id="percentText">0%</span>
+        </div>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  // Optional URL query overrides for fellow streamers:
-  // ?title=Custom+Title&hideDonor=1&api=https://...
-  const params = new URLSearchParams(window.location.search);
-  const customTitle = params.get('title');
-  const hideDonor = params.get('hideDonor') === '1';
-  const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
+  <div class="photo-only-card" id="photoOnlyCard">
+    <div class="photo-stage" id="photoStage"></div>
+  </div>
 
-  if (customTitle) {
-    document.getElementById('campaignTitle').textContent = customTitle;
-  }
-  if (hideDonor) {
-    document.getElementById('donorBadge').style.display = 'none';
-  }
+  <script>
+    // Optional URL query overrides for fellow streamers:
+    // ?title=Custom+Title&hideDonor=1&showPhotos=1&mode=photos&api=https://...
+    const params = new URLSearchParams(window.location.search);
+    const customTitle = params.get('title');
+    const hideDonor = params.get('hideDonor') === '1';
+    const showPhotos = params.get('showPhotos') === '1';
+    const photoOnlyMode = params.get('mode') === 'photos';
+    const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
 
-  let lastKnownTotal = -1;
-
-  function formatMoney(amount) {
-    const num = Number(amount) || 0;
-    return Number.isInteger(num)
-      ? num.toLocaleString()
-      : num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  async function updateOverlay() {
-    try {
-      const res = await fetch(API_URL);
-      const data = await res.json();
-      if (data.error) return;
-
-      const current = Number(data.current) || 0;
-      const goal = Number(data.goal) || 3500;
-      const pct = Math.min(100, Math.round((current / goal) * 100));
-
-      if (!customTitle && data.title) {
-        document.getElementById('campaignTitle').textContent = data.title.toUpperCase();
-      }
-
-      document.getElementById('amountText').textContent =
-        `$${formatMoney(current)} / $${formatMoney(goal)}`;
-      document.getElementById('percentText').textContent = `${pct}%`;
-
-      const barFill = document.getElementById('barFill');
-      barFill.style.width = `${pct}%`;
-      barFill.classList.toggle('empty', pct <= 0);
-
-      const badge = document.getElementById('donorBadge');
-      if (data.latestDonor && data.latestAmount > 0) {
-        badge.textContent = `Latest: ${data.latestDonor} ($${formatMoney(data.latestAmount)})`;
-      } else {
-        badge.textContent = `Donors: ${data.donorCount || 0}`;
-      }
-
-      // Highlight badge when total increases
-      if (lastKnownTotal !== -1 && current > lastKnownTotal) {
-        badge.classList.add('pop');
-        setTimeout(() => badge.classList.remove('pop'), 3000);
-      }
-      lastKnownTotal = current;
-    } catch (err) {
-      console.error('Overlay sync error:', err);
+    if (photoOnlyMode) {
+      document.getElementById('barCard').style.display = 'none';
+      document.getElementById('photoOnlyCard').style.display = 'block';
+    } else if (showPhotos) {
+      document.getElementById('thumbFrame').classList.add('active');
     }
-  }
 
-  updateOverlay();
-  setInterval(updateOverlay, 10000); // Poll every 10 seconds (served from Cloudflare edge cache)
-</script>
+    if (customTitle) {
+      document.getElementById('campaignTitle').textContent = customTitle;
+    }
+    if (hideDonor) {
+      document.getElementById('donorBadge').style.display = 'none';
+    }
+
+    let lastKnownTotal = -1;
+    let currentPhotoSignature = '';
+    let photoIndex = 0;
+    let photoTimer = null;
+
+    function syncPhotos(photos) {
+      if (!Array.isArray(photos) || photos.length === 0) return;
+      if (!showPhotos && !photoOnlyMode) return;
+
+      const stage = photoOnlyMode
+        ? document.getElementById('photoStage')
+        : document.getElementById('thumbFrame');
+
+      const sig = photos.map((p) => p.id || p.square).join('|');
+      if (sig === currentPhotoSignature) return;
+      currentPhotoSignature = sig;
+
+      stage.innerHTML = '';
+      photos.forEach((p, idx) => {
+        const img = document.createElement('img');
+        img.src = photoOnlyMode ? (p.wide || p.square) : (p.square || p.wide);
+        img.alt = 'Campaign update photo';
+        if (idx === 0) img.classList.add('visible');
+        stage.appendChild(img);
+      });
+
+      photoIndex = 0;
+      if (photoTimer) clearInterval(photoTimer);
+      if (photos.length > 1) {
+        photoTimer = setInterval(() => {
+          const imgs = stage.querySelectorAll('img');
+          if (imgs.length < 2) return;
+          imgs[photoIndex].classList.remove('visible');
+          photoIndex = (photoIndex + 1) % imgs.length;
+          imgs[photoIndex].classList.add('visible');
+        }, 10000);
+      }
+    }
+
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      return Number.isInteger(num)
+        ? num.toLocaleString()
+        : num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function updateOverlay() {
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.error) return;
+
+        syncPhotos(data.photos);
+        if (photoOnlyMode) return;
+
+        const current = Number(data.current) || 0;
+        const goal = Number(data.goal) || 3500;
+        const pct = Math.min(100, Math.round((current / goal) * 100));
+
+        if (!customTitle && data.title) {
+          document.getElementById('campaignTitle').textContent = data.title.toUpperCase();
+        }
+
+        document.getElementById('amountText').textContent =
+          `$${formatMoney(current)} / $${formatMoney(goal)}`;
+        document.getElementById('percentText').textContent = `${pct}%`;
+
+        const barFill = document.getElementById('barFill');
+        barFill.style.width = `${pct}%`;
+        barFill.classList.toggle('empty', pct <= 0);
+
+        const badge = document.getElementById('donorBadge');
+        if (data.latestDonor && data.latestAmount > 0) {
+          badge.textContent = `Latest: ${data.latestDonor} ($${formatMoney(data.latestAmount)})`;
+        } else {
+          badge.textContent = `Donors: ${data.donorCount || 0}`;
+        }
+
+        // Highlight badge when total increases
+        if (lastKnownTotal !== -1 && current > lastKnownTotal) {
+          badge.classList.add('pop');
+          setTimeout(() => badge.classList.remove('pop'), 3000);
+        }
+        lastKnownTotal = current;
+      } catch (err) {
+        console.error('Overlay sync error:', err);
+      }
+    }
+
+    updateOverlay();
+    // In photo-only mode, refresh from API once every 24h; in bar mode, every 10s
+    setInterval(updateOverlay, photoOnlyMode ? 86400000 : 10000);
+  </script>
 </body>
+
 </html>
