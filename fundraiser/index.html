@@ -270,13 +270,14 @@
       photoIndex = 0;
       if (photoTimer) clearInterval(photoTimer);
       if (photos.length > 1) {
+        const rotateMs = (Number(params.get('photoMinutes')) || 5) * 60 * 1000;
         photoTimer = setInterval(() => {
           const imgs = stage.querySelectorAll('img');
           if (imgs.length < 2) return;
           imgs[photoIndex].classList.remove('visible');
           photoIndex = (photoIndex + 1) % imgs.length;
           imgs[photoIndex].classList.add('visible');
-        }, 10000);
+        }, rotateMs);
       }
     }
 
