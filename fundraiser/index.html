@@ -261,6 +261,7 @@
       stage.innerHTML = '';
       photos.forEach((p, idx) => {
         const img = document.createElement('img');
+        img.referrerPolicy = 'no-referrer';
         img.src = photoOnlyMode ? (p.wide || p.square) : (p.square || p.wide);
         img.alt = 'Campaign update photo';
         if (idx === 0) img.classList.add('visible');
@@ -295,7 +296,13 @@
         if (data.error) return;
 
         syncPhotos(data.photos);
-        if (photoOnlyMode) return;
+        if (photoOnlyMode) {
+          // If photos weren't in the response yet (e.g. Worker cache warming), retry in 10s
+          if (!Array.isArray(data.photos) || data.photos.length === 0) {
+            setTimeout(updateOverlay, 10000);
+          }
+          return;
+        }
 
         const current = Number(data.current) || 0;
         const goal = Number(data.goal) || 3500;
