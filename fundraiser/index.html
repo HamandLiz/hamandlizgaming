@@ -78,15 +78,20 @@
     }
 
     .title {
-      font-size: 24px;
+      font-size: 21px;
       color: #ffffff;
       text-shadow:
         0 0 8px rgba(255, 255, 255, 0.8),
         0 0 18px rgba(0, 229, 255, 0.55);
-      letter-spacing: 0.8px;
+      letter-spacing: 0.6px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: opacity 0.4s ease;
+    }
+
+    .title.fading {
+      opacity: 0;
     }
 
     .latest-donor {
@@ -169,7 +174,7 @@
     </div>
     <div class="bar-main">
       <div class="header">
-        <div class="title" id="campaignTitle">SUPPORT SAVVA'S ROAD TO RECOVERY</div>
+        <div class="title" id="campaignTitle">Please Support Savva's Road to Recovery</div>
         <div class="latest-donor" id="donorBadge">Syncing...</div>
       </div>
       <div class="bar-wrapper">
@@ -191,8 +196,25 @@
     const hideAvatar = params.get('hideAvatar') === '1';
     const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
 
+    const titleEl = document.getElementById('campaignTitle');
+    const ROTATING_TITLES = [
+      "Please Support Savva's Road to Recovery",
+      "Type !Savvi in chat for more information"
+    ];
+    let titleIndex = 0;
+
     if (customTitle) {
-      document.getElementById('campaignTitle').textContent = customTitle;
+      titleEl.textContent = customTitle;
+    } else {
+      titleEl.textContent = ROTATING_TITLES[0];
+      setInterval(() => {
+        titleEl.classList.add('fading');
+        setTimeout(() => {
+          titleIndex = (titleIndex + 1) % ROTATING_TITLES.length;
+          titleEl.textContent = ROTATING_TITLES[titleIndex];
+          titleEl.classList.remove('fading');
+        }, 400);
+      }, 5 * 60 * 1000); // Rotate every 5 minutes
     }
     if (hideDonor) {
       document.getElementById('donorBadge').style.display = 'none';
@@ -225,10 +247,6 @@
         const current = Number(data.current) || 0;
         const goal = Number(data.goal) || 3500;
         const pct = Math.min(100, Math.round((current / goal) * 100));
-
-        if (!customTitle && data.title) {
-          document.getElementById('campaignTitle').textContent = data.title.toUpperCase();
-        }
 
         document.getElementById('amountText').textContent =
           `$${formatMoney(current)} / $${formatMoney(goal)}`;
