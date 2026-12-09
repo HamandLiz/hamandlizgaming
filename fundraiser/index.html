@@ -44,64 +44,29 @@
       gap: 16px;
     }
 
-    .bar-main {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .thumb-frame {
-      display: none;
-      position: relative;
-      width: 82px;
-      height: 82px;
+    .avatar-frame {
+      width: 78px;
+      height: 78px;
       flex-shrink: 0;
-      border-radius: 14px;
-      border: 2px solid #d946ef;
-      box-shadow: 0 0 12px rgba(217, 70, 239, 0.45);
+      border-radius: 50%;
+      border: 2.5px solid #d946ef;
+      box-shadow:
+        0 0 12px rgba(217, 70, 239, 0.55),
+        0 0 6px rgba(0, 229, 255, 0.35);
       overflow: hidden;
       background: #08090d;
     }
 
-    .thumb-frame.active {
-      display: block;
-    }
-
-    .thumb-frame img,
-    .photo-stage img {
-      position: absolute;
-      inset: 0;
+    .avatar-frame img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0;
-      transition: opacity 0.8s ease;
+      display: block;
     }
 
-    .thumb-frame img.visible,
-    .photo-stage img.visible {
-      opacity: 1;
-    }
-
-    .photo-only-card {
-      display: none;
-      width: 100%;
-      height: calc(100vh - 32px);
-      background: linear-gradient(135deg, #0d0e12 0%, #161822 100%);
-      border: 2px solid #00e5ff;
-      border-radius: 18px;
-      padding: 10px;
-      box-shadow:
-        0 0 16px rgba(0, 229, 255, 0.35),
-        0 0 32px rgba(217, 70, 239, 0.22);
-    }
-
-    .photo-stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #08090d;
+    .bar-main {
+      flex: 1;
+      min-width: 0;
     }
 
     .header {
@@ -196,8 +161,15 @@
 </head>
 
 <body>
-  <div class="container" id="barCard">
-    <div class="thumb-frame" id="thumbFrame"></div>
+  <div class="container">
+    <div class="avatar-frame" id="avatarFrame">
+      <img
+        id="avatarImg"
+        referrerpolicy="no-referrer"
+        src="https://static-cdn.jtvnw.net/jtv_user_pictures/34e37200-79f9-4b32-9814-33762ebb28d3-profile_image-300x300.png"
+        alt="Savva's Twitch Avatar"
+      >
+    </div>
     <div class="bar-main">
       <div class="header">
         <div class="title" id="campaignTitle">SUPPORT SAVVA'S ROAD TO RECOVERY</div>
@@ -213,26 +185,14 @@
     </div>
   </div>
 
-  <div class="photo-only-card" id="photoOnlyCard">
-    <div class="photo-stage" id="photoStage"></div>
-  </div>
-
   <script>
     // Optional URL query overrides for fellow streamers:
-    // ?title=Custom+Title&hideDonor=1&showPhotos=1&mode=photos&api=https://...
+    // ?title=Custom+Title&hideDonor=1&hideAvatar=1&api=https://...
     const params = new URLSearchParams(window.location.search);
     const customTitle = params.get('title');
     const hideDonor = params.get('hideDonor') === '1';
-    const showPhotos = params.get('showPhotos') === '1';
-    const photoOnlyMode = params.get('mode') === 'photos';
+    const hideAvatar = params.get('hideAvatar') === '1';
     const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
-
-    if (photoOnlyMode) {
-      document.getElementById('barCard').style.display = 'none';
-      document.getElementById('photoOnlyCard').style.display = 'block';
-    } else if (showPhotos) {
-      document.getElementById('thumbFrame').classList.add('active');
-    }
 
     if (customTitle) {
       document.getElementById('campaignTitle').textContent = customTitle;
@@ -240,47 +200,12 @@
     if (hideDonor) {
       document.getElementById('donorBadge').style.display = 'none';
     }
+    if (hideAvatar) {
+      document.getElementById('avatarFrame').style.display = 'none';
+    }
 
     let lastKnownTotal = -1;
-    let currentPhotoSignature = '';
-    let photoIndex = 0;
-    let photoTimer = null;
-
-    function syncPhotos(photos) {
-      if (!Array.isArray(photos) || photos.length === 0) return;
-      if (!showPhotos && !photoOnlyMode) return;
-
-      const stage = photoOnlyMode
-        ? document.getElementById('photoStage')
-        : document.getElementById('thumbFrame');
-
-      const sig = photos.map((p) => p.id || p.square).join('|');
-      if (sig === currentPhotoSignature) return;
-      currentPhotoSignature = sig;
-
-      stage.innerHTML = '';
-      photos.forEach((p, idx) => {
-        const img = document.createElement('img');
-        img.referrerPolicy = 'no-referrer';
-        img.src = photoOnlyMode ? (p.wide || p.square) : (p.square || p.wide);
-        img.alt = 'Campaign update photo';
-        if (idx === 0) img.classList.add('visible');
-        stage.appendChild(img);
-      });
-
-      photoIndex = 0;
-      if (photoTimer) clearInterval(photoTimer);
-      if (photos.length > 1) {
-        const rotateMs = (Number(params.get('photoMinutes')) || 5) * 60 * 1000;
-        photoTimer = setInterval(() => {
-          const imgs = stage.querySelectorAll('img');
-          if (imgs.length < 2) return;
-          imgs[photoIndex].classList.remove('visible');
-          photoIndex = (photoIndex + 1) % imgs.length;
-          imgs[photoIndex].classList.add('visible');
-        }, rotateMs);
-      }
-    }
+    let currentAvatarUrl = '';
 
     function formatMoney(amount) {
       const num = Number(amount) || 0;
@@ -295,13 +220,9 @@
         const data = await res.json();
         if (data.error) return;
 
-        syncPhotos(data.photos);
-        if (photoOnlyMode) {
-          // If photos weren't in the response yet (e.g. Worker cache warming), retry in 10s
-          if (!Array.isArray(data.photos) || data.photos.length === 0) {
-            setTimeout(updateOverlay, 10000);
-          }
-          return;
+        if (!hideAvatar && data.avatarUrl && data.avatarUrl !== currentAvatarUrl) {
+          currentAvatarUrl = data.avatarUrl;
+          document.getElementById('avatarImg').src = data.avatarUrl;
         }
 
         const current = Number(data.current) || 0;
@@ -339,8 +260,7 @@
     }
 
     updateOverlay();
-    // In photo-only mode, refresh from API once every 24h; in bar mode, every 10s
-    setInterval(updateOverlay, photoOnlyMode ? 86400000 : 10000);
+    setInterval(updateOverlay, 10000); // Poll every 10 seconds (served from Cloudflare edge cache)
   </script>
 </body>
 
