@@ -189,32 +189,33 @@
 
   <script>
     // Optional URL query overrides for fellow streamers:
-    // ?title=Custom+Title&hideDonor=1&hideAvatar=1&api=https://...
+    // ?title=Custom+Title&showDonor=1&hideAvatar=1&api=https://...
+    // Note: ?hideDonor=1 is also accepted for backwards compatibility (donor pill is hidden by default).
     const params = new URLSearchParams(window.location.search);
     const customTitle = params.get('title');
-    const hideDonor = params.get('hideDonor') === '1';
+    const showDonor = params.get('showDonor') === '1' && params.get('hideDonor') !== '1';
+    const hideDonor = !showDonor;
     const hideAvatar = params.get('hideAvatar') === '1';
     const API_URL = params.get('api') || 'https://hamandlizgaming.com/api/fundraiser';
 
     const titleEl = document.getElementById('campaignTitle');
-    const ROTATING_TITLES = [
-      "Please Support Savva's Road to Recovery",
-      "Type !Savvi in chat for more information"
-    ];
+    const TITLE_FIRST = "Please Support Savva's Road to Recovery";
+    const TITLE_LAST = "Type !Savvi in chat for more information";
+    let rotatingTitles = [TITLE_FIRST, TITLE_LAST];
     let titleIndex = 0;
 
     if (customTitle) {
       titleEl.textContent = customTitle;
     } else {
-      titleEl.textContent = ROTATING_TITLES[0];
+      titleEl.textContent = rotatingTitles[0];
       setInterval(() => {
         titleEl.classList.add('fading');
         setTimeout(() => {
-          titleIndex = (titleIndex + 1) % ROTATING_TITLES.length;
-          titleEl.textContent = ROTATING_TITLES[titleIndex];
+          titleIndex = (titleIndex + 1) % rotatingTitles.length;
+          titleEl.textContent = rotatingTitles[titleIndex];
           titleEl.classList.remove('fading');
         }, 400);
-      }, 1 * 60 * 1000); // Rotate every 1 minutes
+      }, 30 * 1000); // Rotate every 30 seconds
     }
     if (hideDonor) {
       document.getElementById('donorBadge').style.display = 'none';
@@ -242,6 +243,23 @@
         if (!hideAvatar && data.avatarUrl && data.avatarUrl !== currentAvatarUrl) {
           currentAvatarUrl = data.avatarUrl;
           document.getElementById('avatarImg').src = data.avatarUrl;
+        }
+
+        if (!customTitle) {
+          let recentText = '';
+          if (Array.isArray(data.recentDonations) && data.recentDonations.length > 0) {
+            const items = data.recentDonations
+              .slice(0, 2)
+              .map((d) => `${d.name || 'Someone'} ($${formatMoney(d.amount)})`);
+            recentText = `Recent: ${items.join(' • ')}`;
+          } else if (data.latestDonor && data.latestAmount > 0) {
+            recentText = `Recent: ${data.latestDonor} ($${formatMoney(data.latestAmount)})`;
+          }
+
+          rotatingTitles = recentText
+            ? [TITLE_FIRST, recentText, TITLE_LAST]
+            : [TITLE_FIRST, TITLE_LAST];
+          if (titleIndex >= rotatingTitles.length) titleIndex = 0;
         }
 
         const current = Number(data.current) || 0;
